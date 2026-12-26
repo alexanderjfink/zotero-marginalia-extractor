@@ -1,6 +1,6 @@
 # ── Build artifacts ─────────────────────────────────────────────────────────
 *.xpi
-marginalia-extractor.xpi
+!marginalia-extractor.xpi
 *.zip
 helper/dist/
 helper/build/

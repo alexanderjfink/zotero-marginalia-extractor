@@ -93,11 +93,17 @@ prompt, timeout, max tokens, and temperature are configurable.
 
 ## Requirements
 
-- Zotero 7, 8, 9 or 10
+- Zotero 7, 8, 9, 10, or 11 (including Zotero 11 multi-window and library tabs)
 - Python 3.10+ and the Tesseract binary
 - Optional handwriting/vision backend: [Ollama](https://ollama.com), any
   OpenAI-compatible vision server (vLLM, LM Studio, llama.cpp, LocalAI,
   OpenRouter, OpenAI), or Anthropic Claude
+
+Zotero 11 compatibility: the plugin loads its main script with
+`loadSubScriptWithOptions(..., { allowUnsafeURL: true })`, registers an
+`onLibraryViewLoad` hook to re-check menus after library views load, and resolves
+selection through the active library view in each main window. Multiple windows
+and multiple library tabs are supported.
 
 ### macOS
 

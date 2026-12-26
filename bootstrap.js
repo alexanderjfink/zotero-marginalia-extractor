@@ -10,7 +10,16 @@ function log(msg) {
 async function startup({ id, version, rootURI }) {
   log('Starting up v' + version);
 
-  Services.scriptloader.loadSubScript(rootURI + 'content/marginaliaExtractor.js');
+  const scriptURL = rootURI + 'content/marginaliaExtractor.js';
+  // Firefox 153 / Zotero 11 refuses jar:file: sub-scripts without
+  // allowUnsafeURL. Older Gecko versions ignore the option.
+  if (Services.scriptloader.loadSubScriptWithOptions) {
+    Services.scriptloader.loadSubScriptWithOptions(scriptURL, {
+      allowUnsafeURL: true,
+    });
+  } else {
+    Services.scriptloader.loadSubScript(scriptURL);
+  }
 
   await Zotero.initializationPromise;
 
@@ -27,6 +36,12 @@ function onMainWindowLoad({ window }) {
 
 function onMainWindowUnload({ window }) {
   MarginaliaExtractor?.removeFromWindow(window);
+}
+
+// Zotero 11: library views load after onMainWindowLoad and can be recreated
+// when a library tab is reopened. Re-check menu injection for each one.
+function onLibraryViewLoad({ window, libraryView }) {
+  MarginaliaExtractor?.onLibraryViewLoad({ window, libraryView });
 }
 
 function shutdown() {

@@ -74,7 +74,7 @@ var MarginaliaExtractor = {
   },
 
   addToWindow(win) {
-    if (!win || this._windows.has(win)) return;
+    if (!win || !win.document || this._windows.has(win)) return;
     this._windows.add(win);
     this._registerMenus(win);
   },
@@ -82,6 +82,18 @@ var MarginaliaExtractor = {
   removeFromWindow(win) {
     this._unregisterMenus(win);
     this._windows.delete(win);
+  },
+
+  // Zotero 11: library views are created after onMainWindowLoad and can be
+  // recreated when a library tab is reopened. Ensure the item-menu entries
+  // exist once the view (and its menu anchors) are available.
+  onLibraryViewLoad({ window } = {}) {
+    if (!window || !window.document) return;
+    if (!this._windows.has(window)) {
+      this.addToWindow(window);
+    } else if (!window.document.getElementById('marginalia-extractor-run')) {
+      this._registerMenus(window);
+    }
   },
 
   // ── Preferences ──────────────────────────────────────────────────────────
@@ -347,7 +359,15 @@ var MarginaliaExtractor = {
 
   _resolveAttachment(win) {
     let items;
-    try { items = win.ZoteroPane.getSelectedItems(); } catch (_) { return null; }
+    try {
+      const pane = win && win.ZoteroPane;
+      if (!pane) return null;
+      // Zotero 11: a window can have no library view (all library tabs closed).
+      if ('libraryView' in pane && !pane.libraryView) return null;
+      items = pane.getSelectedItems();
+    } catch (_) {
+      return null;
+    }
     if (!items || !items.length) return null;
     const first = items[0];
     if (this._isPdfAttachment(first)) return first;
@@ -804,7 +824,14 @@ var MarginaliaExtractor = {
 
   _batchAttachments(win) {
     let items = [];
-    try { items = win.ZoteroPane.getSelectedItems() || []; } catch (_) {}
+    try {
+      const pane = win && win.ZoteroPane;
+      if (!pane) return [];
+      if ('libraryView' in pane && !pane.libraryView) return [];
+      items = pane.getSelectedItems() || [];
+    } catch (_) {
+      return [];
+    }
     const seen = new Set();
     const result = [];
     const add = (attachment) => {
